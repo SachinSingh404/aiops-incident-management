@@ -1,0 +1,66 @@
+# Python environments, caches, packaging, and test artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Node.js, Angular, and frontend test output
+node_modules/
+.angular/
+coverage/
+.npm/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment configuration and local secrets
+.env
+.env.*
+!.env.example
+.envrc
+secrets/
+*.key
+*.pem
+
+# Local Docker state and developer-specific overrides
+**/local-data/
+**/docker-data/
+compose.override.yml
+compose.override.yaml
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Runtime logs and temporary files
+*.log
+*.pid
+*.pid.lock
+tmp/
+
+# IDE and operating system files
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Keep dependency lockfiles, Dockerfiles, and shared Compose files tracked.
