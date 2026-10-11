@@ -1,0 +1,21 @@
+groups:
+  - name: aiops-local
+    rules:
+      - alert: MonitoredAppHighErrorRate
+        expr: sum(rate(aiops_http_errors_total{service="monitored-app",status_code=~"5.."}[1m])) > 0
+        for: 20s
+        labels:
+          severity: high
+          service_name: sample-monitored-app
+        annotations:
+          summary: Monitored application error rate is high
+          description: Local simulation detected one or more HTTP 5xx responses.
+      - alert: MonitoredAppUnavailable
+        expr: up{job="monitored-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service_name: sample-monitored-app
+        annotations:
+          summary: Monitored application is unavailable
+          description: Prometheus cannot scrape the monitored application.
