@@ -1,0 +1,67 @@
+// Discover only the two JSON-emitting application containers. The Docker socket
+// is read-only, and request/trace IDs remain fields instead of Loki labels.
+discovery.docker "applications" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "applications" {
+  targets = discovery.docker.applications.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "backend|monitored-app"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "applications" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.applications.output
+  labels     = { source = "docker" }
+  forward_to = [loki.process.applications.receiver]
+}
+
+loki.process "applications" {
+  stage.json {
+    expressions = {
+      timestamp    = "timestamp",
+      level        = "level",
+      service_name = "service_name",
+      http_status  = "http_status",
+    }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  // Low-cardinality fields only. Request, trace, and span IDs remain searchable
+  // JSON fields in the log body and never become labels.
+  stage.labels {
+    values = {
+      service_name = "",
+      level        = "",
+      http_status  = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
