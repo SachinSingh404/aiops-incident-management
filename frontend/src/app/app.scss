@@ -1,0 +1,152 @@
+.app-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  background: #101e35;
+  color: #d8e1ef;
+  padding: 2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  color: white;
+  text-decoration: none;
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+.brand small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #b9c8df;
+  margin-top: 0.2rem;
+}
+.brand-mark {
+  background: #345de3;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.nav-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  margin: 3rem 0.75rem 1rem;
+  color: #9eafc9;
+}
+nav {
+  display: grid;
+  gap: 0.4rem;
+}
+nav a {
+  text-decoration: none;
+  color: #cbd6e8;
+  padding: 0.85rem 0.75rem;
+  border-radius: 7px;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+nav a.active {
+  background: #263b60;
+  color: white;
+  box-shadow: inset 3px 0 #82a3ff;
+}
+nav a:hover {
+  background: #22334f;
+}
+nav span {
+  font-size: 0.75rem;
+  color: #bccae0;
+  align-self: center;
+}
+.sidebar-note {
+  margin-top: auto;
+  padding: 3rem 0.75rem 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #b7c5dc;
+}
+.sidebar-note strong {
+  color: #e1e8f4;
+}
+.topbar {
+  min-height: 76px;
+  padding: 1rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: white;
+  border-bottom: 1px solid #dfe5ef;
+  font-weight: 600;
+}
+.phase {
+  font-size: 0.875rem;
+  color: #5b6780;
+  font-weight: 400;
+}
+main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 2.5rem;
+}
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -100px;
+  z-index: 10;
+  background: white;
+  padding: 1rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  main,
+  .topbar {
+    padding: 1.5rem;
+  }
+}
+@media (max-width: 650px) {
+  .app-shell {
+    display: block;
+  }
+  .sidebar {
+    padding: 1rem;
+  }
+  .brand {
+    font-size: 1.25rem;
+  }
+  .nav-label,
+  .sidebar-note {
+    display: none;
+  }
+  nav {
+    display: flex;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+  nav a {
+    padding: 0.7rem;
+  }
+  nav span {
+    display: none;
+  }
+  .topbar {
+    padding: 1rem;
+    flex-wrap: wrap;
+  }
+  main {
+    padding: 1.5rem 1rem;
+  }
+}
