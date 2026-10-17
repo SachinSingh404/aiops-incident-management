@@ -1,0 +1,151 @@
+.connection {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  border-left: 3px solid #5272d9;
+}
+.connection p {
+  margin: 0.5rem 0 0;
+  color: #586780;
+  font-size: 0.875rem;
+}
+.connection-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.connection-actions small {
+  display: block;
+  margin-top: 0.4rem;
+  color: #5b6780;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #5b6780;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.connected {
+  color: #14704f;
+}
+.unavailable {
+  color: #ad3434;
+}
+.connection-detail {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: #5b6780;
+}
+.connection-detail:empty {
+  display: none;
+}
+.connection-detail p {
+  color: #ad3434;
+  margin: 0 0 0.5rem;
+}
+.summary {
+  margin-top: 2rem;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.summary h3 {
+  color: #536078;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0;
+}
+.metric {
+  font-size: 2.25rem;
+  color: #576780;
+  margin: 0.75rem 0;
+}
+.summary p {
+  font-size: 0.875rem;
+  color: #69758a;
+  margin: 0;
+}
+.incident-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.incident-grid h2 {
+  margin-bottom: 1.5rem;
+}
+.footnote {
+  color: #69758a;
+  font-size: 0.875rem;
+  margin-top: 2rem;
+  line-height: 1.6;
+}
+
+.incident-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.incident-list li {
+  display: grid;
+  gap: 0.25rem;
+  border-left: 3px solid var(--accent, #5476df);
+  padding-left: 0.75rem;
+}
+
+.incident-list span {
+  color: var(--muted-text, #60718f);
+  font-size: 0.875rem;
+}
+@media (max-width: 1100px) {
+  .connection {
+    grid-template-columns: 1fr;
+  }
+  .incident-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 650px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .connection-actions {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+}
+
+.refresh-setting {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #586780;
+}
+.refresh-setting input {
+  accent-color: #345de3;
+  width: 1rem;
+  height: 1rem;
+}

@@ -1,0 +1,116 @@
+<div class="page-heading">
+  <p class="eyebrow">OPERATIONS OVERVIEW</p>
+  <h1>Dashboard</h1>
+  <p>A starting point for understanding and managing production incidents.</p>
+</div>
+<section class="connection panel" aria-labelledby="connection-title">
+  <div>
+    <h2 id="connection-title">Backend connection</h2>
+    <p>Application health · Database readiness is checked separately.</p>
+  </div>
+  <div class="connection-actions">
+    <div role="status" aria-live="polite">
+      <span
+        class="status"
+        [class.connected]="status() === 'connected'"
+        [class.unavailable]="status() === 'unavailable'"
+      >
+        <span class="status-dot" aria-hidden="true"></span>
+        @switch (status()) {
+          @case ('checking') {
+            Checking…
+          }
+          @case ('connected') {
+            Connected
+          }
+          @case ('unavailable') {
+            Unavailable
+          }
+        }
+      </span>
+      @if (apiVersion()) {
+        <small>API {{ apiVersion() }}</small>
+      }
+    </div>
+    <button type="button" (click)="refreshDashboard()" [disabled]="status() === 'checking'">
+      Check connection
+    </button>
+  </div>
+  <label class="refresh-setting"
+    ><input type="checkbox" [formControl]="autoRefresh" /> Refresh every minute</label
+  >
+  <div class="connection-detail">
+    @if (status() === 'unavailable') {
+      <p>Unable to reach the backend. Check that it is running and try again.</p>
+    }
+    @if (checkedAt()) {
+      <span>Last checked {{ checkedAt() | date: 'mediumTime' }}</span>
+    }
+  </div>
+</section>
+<section class="summary" aria-labelledby="summary-title">
+  <div class="section-heading">
+    <h2 id="summary-title">Incident summary</h2>
+    <a routerLink="/incidents">Manage incidents</a>
+    @if (incidentsUnavailable()) {
+      <span class="muted">Incident data is temporarily unavailable.</span>
+    }
+  </div>
+  <div class="summary-grid">
+    <article class="panel">
+      <h3>Active incidents</h3>
+      <div class="metric">{{ incidentDashboard()?.active_count ?? '—' }}</div>
+      <p>Open and investigating incidents.</p>
+    </article>
+    <article class="panel">
+      <h3>Unacknowledged active</h3>
+      <div class="metric">{{ incidentDashboard()?.unacknowledged_active_count ?? '—' }}</div>
+      <p>Active incidents without a recorded owner.</p>
+    </article>
+    <article class="panel">
+      <h3>Critical incidents</h3>
+      <div class="metric">{{ incidentDashboard()?.critical_count ?? '—' }}</div>
+      <p>Active incidents with critical severity.</p>
+    </article>
+    <article class="panel">
+      <h3>Resolved incidents</h3>
+      <div class="metric">{{ incidentDashboard()?.resolved_count ?? '—' }}</div>
+      <p>Incidents with resolved status.</p>
+    </article>
+  </div>
+</section>
+<div class="incident-grid">
+  <section class="panel" aria-labelledby="active-title">
+    <h2 id="active-title">Active incidents</h2>
+    @if (incidentDashboard()?.active_incidents?.length) {
+      <ul class="incident-list">
+        @for (incident of incidentDashboard()!.active_incidents; track incident.id) {
+          <li>
+            <strong><a [routerLink]="['/incidents', incident.id]">{{ incident.title }}</a></strong>
+            <span>{{ incident.severity }} · {{ incident.status }} · {{ incident.assignee || 'Unassigned' }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-placeholder title="No active incidents" description="Create an incident from the Incidents workspace to see it here." />
+    }
+  </section>
+  <section class="panel" aria-labelledby="recent-title">
+    <h2 id="recent-title">Recent incidents</h2>
+    @if (incidentDashboard()?.recent_incidents?.length) {
+      <ul class="incident-list">
+        @for (incident of incidentDashboard()!.recent_incidents; track incident.id) {
+          <li>
+            <strong><a [routerLink]="['/incidents', incident.id]">{{ incident.title }}</a></strong>
+            <span>{{ incident.severity }} · {{ incident.status }} · {{ incident.assignee || 'Unassigned' }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-placeholder title="No recent incidents" description="Create an incident from the Incidents workspace to see it here." />
+    }
+  </section>
+</div>
+<p class="footnote">
+  Incidents can be created manually or from normalized monitoring alerts. Deterministic reports and local runbook investigations are available; OpenAI advisory analysis is opt-in.
+</p>
