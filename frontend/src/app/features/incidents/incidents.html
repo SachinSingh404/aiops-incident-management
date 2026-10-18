@@ -1,0 +1,133 @@
+<div class="page-heading">
+  <p class="eyebrow">INCIDENT WORKSPACE</p>
+  <h1>Incidents</h1>
+  <p>Create, search, and operate on manual and monitoring-created incidents.</p>
+</div>
+
+@if (error()) {
+  <p class="notice" role="alert">{{ error() }}</p>
+}
+
+<div class="workspace-grid">
+  <section class="panel create-panel" aria-labelledby="create-incident-title">
+    <h2 id="create-incident-title">Create incident</h2>
+    <form [formGroup]="createForm" (ngSubmit)="createIncident()">
+      <label>
+        Title
+        <input type="text" formControlName="title" maxlength="255" />
+        @if (createForm.controls.title.touched && createForm.controls.title.invalid) {
+          <small class="field-error">A title is required.</small>
+        }
+      </label>
+      <label>
+        Description <span class="optional">Optional</span>
+        <textarea formControlName="description" rows="4" maxlength="10000"></textarea>
+      </label>
+      <div class="form-row">
+        <label>
+          Source
+          <input type="text" formControlName="source" maxlength="100" />
+        </label>
+        <label>
+          Severity
+          <select formControlName="severity">
+            @for (severity of severities; track severity) {
+              <option [value]="severity">{{ severity }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Creating…' : 'Create incident' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="panel list-panel" aria-labelledby="incident-list-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="incident-list-title">All incidents</h2>
+        <p>{{ incidents().total }} matching incidents. Open an incident for acknowledgement, resolution, and evidence.</p>
+      </div>
+      <button type="button" class="secondary" (click)="loadIncidents()" [disabled]="loading()">Refresh</button>
+    </div>
+
+    <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <label class="wide">
+        Search
+        <input type="search" formControlName="search" placeholder="Title or description" />
+      </label>
+      <label>
+        Status
+        <select formControlName="status">
+          <option value="">All statuses</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Source
+        <input type="text" formControlName="source" placeholder="prometheus, manual…" />
+      </label>
+      <label>
+        Owner
+        <input type="text" formControlName="assignee" placeholder="Assigned operator" />
+      </label>
+      <label>
+        Acknowledgement
+        <select formControlName="acknowledged"><option value="all">All</option><option value="true">Acknowledged</option><option value="false">Unacknowledged</option></select>
+      </label>
+      <label>
+        Sort by
+        <select formControlName="sort"><option value="updated_at">Last updated</option><option value="created_at">Created</option></select>
+      </label>
+      <label>
+        Direction
+        <select formControlName="direction"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
+      </label>
+      <label>
+        Severity
+        <select formControlName="severity">
+          <option value="">All severities</option>
+          @for (severity of severities; track severity) {
+            <option [value]="severity">{{ severity }}</option>
+          }
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button type="submit">Apply</button>
+        <button type="button" class="text-button" (click)="clearFilters()">Clear</button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <p class="muted">Loading incidents…</p>
+    } @else if (incidents().items.length === 0) {
+      <p class="empty-state">No incidents match the current filters.</p>
+    } @else {
+      <div class="incident-list">
+        @for (incident of incidents().items; track incident.id) {
+          <article class="incident-card">
+            <div class="incident-heading">
+              <div>
+                <h3><a [routerLink]="['/incidents', incident.id]">{{ incident.title }}</a></h3>
+                <p>#{{ incident.id }} · {{ incident.source }} · {{ incident.created_at | date: 'medium' }}</p>
+              </div>
+              <span class="severity" [class]="'severity severity-' + incident.severity">{{ incident.severity }}</span>
+            </div>
+            @if (incident.description) {
+              <p class="description">{{ incident.description }}</p>
+            }
+            <div class="incident-meta"><span>{{ incident.status }} · {{ incident.assignee || 'Unassigned' }}</span><span>Updated {{ incident.updated_at | date: 'short' }}</span></div>
+          </article>
+        }
+      </div>
+      <nav class="pagination" aria-label="Incident pages">
+        <button type="button" class="secondary" (click)="changePage(incidents().page - 1)" [disabled]="incidents().page === 1">Previous</button>
+        <span>Page {{ incidents().page }} of {{ pageCount() }}</span>
+        <button type="button" class="secondary" (click)="changePage(incidents().page + 1)" [disabled]="incidents().page >= pageCount()">Next</button>
+      </nav>
+    }
+  </section>
+</div>
