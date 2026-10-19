@@ -1,0 +1,29 @@
+<div class="page-heading">
+  <p class="eyebrow">ALERT WORKSPACE</p>
+  <h1>Alerts</h1>
+  <p>Normalized monitoring alerts linked to manual incident workflows.</p>
+</div>
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+<section class="panel">
+  <div class="section-heading">
+    <div><h2>Received alerts</h2><p>{{ alerts().total }} matching alerts. Repeated matching alerts are deduplicated and counted.</p></div>
+    <button type="button" (click)="loadAlerts()" [disabled]="loading()">Refresh</button>
+  </div>
+  <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <label class="wide">Search <input type="search" formControlName="search" placeholder="Alert summary or description" /></label>
+    <label>Status <select formControlName="status"><option value="">All alerts</option><option value="active">active</option><option value="resolved">resolved</option></select></label>
+    <label>Source <input type="text" formControlName="source" placeholder="prometheus…" /></label>
+    <label>Service <input type="text" formControlName="serviceName" placeholder="Service name" /></label>
+    <label>Sort by <select formControlName="sort"><option value="last_received_at">Last received</option><option value="first_received_at">First received</option></select></label>
+    <label>Direction <select formControlName="direction"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>
+    <div class="filter-actions"><button type="submit">Apply</button><button type="button" class="text-button" (click)="clearFilters()">Clear</button></div>
+  </form>
+  @if (loading()) { <p class="muted">Loading alerts…</p> }
+  @else if (alerts().items.length === 0) { <p class="empty">No alerts match the current filters.</p> }
+  @else { <div class="alert-list">@for (alert of alerts().items; track alert.id) {
+    <article class="alert-card">
+      <div><h3><a [routerLink]="['/alerts', alert.id]">{{ alert.summary }}</a></h3><p>{{ alert.source }} · {{ alert.service_name }} · Last received {{ alert.last_received_at | date: 'medium' }}</p></div>
+      <div class="badges"><span [class]="'badge severity-' + alert.severity">{{ alert.severity }}</span><span class="badge">{{ alert.status }}</span><span class="badge">{{ alert.occurrence_count }}×</span></div>
+    </article>
+  }</div><nav class="pagination" aria-label="Alert pages"><button type="button" (click)="changePage(alerts().page - 1)" [disabled]="alerts().page === 1">Previous</button><span>Page {{ alerts().page }} of {{ pageCount() }}</span><button type="button" (click)="changePage(alerts().page + 1)" [disabled]="alerts().page >= pageCount()">Next</button></nav> }
+</section>

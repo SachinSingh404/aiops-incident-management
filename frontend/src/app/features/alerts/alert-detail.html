@@ -1,0 +1,19 @@
+<a class="back-link" routerLink="/alerts">← All alerts</a>
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+@if (loading()) { <p class="muted">Loading alert…</p> }
+@else if (alert(); as current) {
+  <div class="page-heading"><p class="eyebrow">ALERT #{{ current.id }}</p><h1>{{ current.summary }}</h1><p>{{ current.source }} · {{ current.service_name }}</p></div>
+  <div class="detail-grid">
+    <section class="panel"><h2>Alert details</h2><dl>
+      <div><dt>Status</dt><dd>{{ current.status }}</dd></div><div><dt>Severity</dt><dd>{{ current.severity }}</dd></div>
+      <div><dt>Occurrences</dt><dd>{{ current.occurrence_count }}</dd></div><div><dt>Last received</dt><dd>{{ current.last_received_at | date: 'medium' }}</dd></div>
+      <div><dt>First received</dt><dd>{{ current.first_received_at | date: 'medium' }}</dd></div><div><dt>Fingerprint</dt><dd><code>{{ current.fingerprint }}</code></dd></div>
+    </dl><h3>Description</h3><p class="description">{{ current.description || 'No description was provided.' }}</p></section>
+    <section class="panel"><h2>Linked incident</h2><p>This alert is linked to an incident for manual triage and investigation.</p><div class="incident-actions"><a class="incident-link" [routerLink]="['/incidents', current.incident_id]">Open incident #{{ current.incident_id }} →</a><a [routerLink]="['/incidents', current.incident_id]" fragment="observability-title">Open incident evidence →</a></div>
+      <h3>Evidence identifiers</h3>
+      <p>@if (current.request_id) { Request ID: <code>{{ current.request_id }}</code> } @else { No request ID supplied. }</p>
+      <p>@if (current.trace_id) { Trace ID: <code>{{ current.trace_id }}</code> } @else { No trace ID supplied. }</p>
+      @if (current.evidence_url) { <a [href]="current.evidence_url" target="_blank" rel="noopener">Open external evidence ↗</a> }
+    </section>
+  </div>
+}
