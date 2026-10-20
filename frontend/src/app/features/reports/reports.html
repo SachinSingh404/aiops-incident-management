@@ -1,0 +1,17 @@
+<div class="page-heading">
+  <p class="eyebrow">REPORTING WORKSPACE</p>
+  <h1>Reports</h1>
+  <p>Create immutable snapshots of an incident’s locally stored alerts, timeline, evidence identifiers, and resolution data.</p>
+</div>
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+<section class="panel generator" aria-labelledby="generate-title">
+  <div><h2 id="generate-title">Generate incident report</h2><p>Generation uses persisted evidence only. It does not call an AI provider.</p></div>
+  <div class="generator-controls"><label>Incident ID<input [formControl]="incidentId" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4" /></label><button type="button" (click)="generate()" [disabled]="generating()">{{ generating() ? 'Generating…' : 'Generate report' }}</button></div>
+</section>
+<section class="panel" aria-labelledby="saved-title">
+  <div class="section-heading"><div><h2 id="saved-title">Saved reports</h2><p>Each report is a point-in-time snapshot and remains unchanged if the incident later changes.</p></div><div class="filter-actions"><button class="secondary" type="button" (click)="load(1)" [disabled]="loading()">Apply filter</button><button class="secondary" type="button" (click)="clearFilter()">Clear</button></div></div>
+  @if (loading()) { <p class="muted">Loading reports…</p> } @else if (reports()?.items?.length) {
+    <ul class="report-list">@for (report of reports()!.items; track report.id) { <li><div><a [routerLink]="['/reports', report.id]">{{ report.title }}</a><p>{{ report.summary }}</p><small>Created {{ report.created_at | date: 'medium' }} · Incident #{{ report.incident_id }}</small></div><a class="view-link" [routerLink]="['/reports', report.id]">View report</a></li> }</ul>
+    <div class="pagination"><span>Showing page {{ reports()!.page }} of {{ totalPages() }} · {{ reports()!.total }} total</span><div><button class="secondary" type="button" (click)="previousPage()" [disabled]="page() === 1">Previous</button><button class="secondary" type="button" (click)="nextPage()" [disabled]="page() * pageSize >= reports()!.total">Next</button></div></div>
+  } @else { <p class="empty-state">No saved reports yet. Enter an incident ID above to generate the first one.</p> }
+</section>

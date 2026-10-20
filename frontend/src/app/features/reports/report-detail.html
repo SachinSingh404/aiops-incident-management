@@ -1,0 +1,13 @@
+<a class="back-link" routerLink="/reports">← All reports</a>
+@if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+@if (loading()) {
+  <p class="muted">Loading report…</p>
+} @else if (report(); as current) {
+  <div class="page-heading"><p class="eyebrow">SAVED INCIDENT REPORT</p><h1>{{ current.title }}</h1><p>{{ current.summary }}</p></div>
+  <section class="panel report-meta">
+    <div><strong>Generated</strong><span>{{ current.created_at | date: 'medium' }}</span></div>
+    <div><strong>Source incident</strong><a [routerLink]="['/incidents', current.incident_id]">Incident #{{ current.incident_id }}</a></div>
+    <div class="download-actions"><a [href]="exportUrl('markdown')" download>Download Markdown</a><a [href]="exportUrl('json')" download>Download JSON</a></div>
+  </section>
+  <section class="panel"><h2>Report content</h2><p class="muted">This is a read-only point-in-time snapshot.</p><pre>{{ current.markdown }}</pre></section>
+}
