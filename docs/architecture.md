@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-This document describes the local architecture through the current implementation. FastAPI, Angular, PostgreSQL, alert normalization, Alertmanager delivery, incident lifecycle workflows, reports, evidence links, and local runbook investigations are implemented. Prometheus, Grafana, Loki, Tempo, OpenTelemetry, and Alloy provide local observability. An OpenAI adapter can generate advisory text from minimized investigation evidence when locally configured; it cannot take remediation actions. Workers, LangGraph, and Qdrant remain future work.
+This document describes the local architecture. FastAPI, Angular, PostgreSQL, alert normalization, Alertmanager delivery, incident lifecycle workflows, reports, evidence links, and local runbook investigations are implemented. Prometheus, Grafana, Loki, Tempo, OpenTelemetry, and Alloy provide local observability. An OpenAI adapter can generate advisory text from minimized investigation evidence when locally configured; it cannot take remediation actions.
 
 The system starts as a monorepo with a modular backend. Feature boundaries do not require separate services. Deployment units can be separated when operational needs justify them.
 
@@ -11,13 +11,11 @@ The system starts as a monorepo with a modular backend. Feature boundaries do no
 | Component | Responsibility |
 | --- | --- |
 | Angular frontend | Present alerts, incidents, evidence, and reports through backend APIs. |
-| FastAPI backend | Validate requests, coordinate feature workflows, and enforce access policies. |
+| FastAPI backend | Validate requests, coordinate feature workflows, and persist application data. |
 | PostgreSQL | Store authoritative structured alert, incident, investigation, and report records. |
 | SQLAlchemy / Alembic | Provide persistence mappings, transaction support, and versioned schema migrations. |
-| Celery / Redis | Execute asynchronous investigations and support task dispatch. Planned for a later phase. |
-| LangGraph | Coordinate investigation steps and state transitions. Planned for a later phase. |
 | OpenAI | Generate optional, server-side advisory analysis from minimized investigation evidence. Implemented; requires a local API key and available quota. |
-| Local runbook retrieval | Match curated Markdown runbooks to saved incident evidence. Implemented; Qdrant semantic retrieval is future work. |
+| Local runbook retrieval | Match curated Markdown runbooks to saved incident evidence. |
 | Prometheus / Grafana | Scrape application metrics and provision a service overview dashboard. Implemented. |
 | OpenTelemetry / Tempo / Alloy / Loki | Export, collect, and inspect local traces and logs; incident evidence includes safe public links. Implemented for Compose. |
 | Monitored application | Provide controlled failure scenarios for development and validation. |
@@ -25,7 +23,7 @@ The system starts as a monorepo with a modular backend. Feature boundaries do no
 
 ## Backend boundaries
 
-- `app/api/`: HTTP routes, transport validation, API versioning, and request dependency wiring. Routes delegate workflows to feature modules.
+- `app/api/`: HTTP routes, transport validation, API versioning, request dependency wiring, and feature workflow handlers.
 - `app/core/`: shared settings and cross-cutting configuration; no domain rules.
 - `app/db/`: database engine, session lifecycle, shared model infrastructure, and transaction utilities.
 - `app/modules/incidents/`: incident lifecycle, investigation associations, and incident state ownership.
@@ -36,9 +34,7 @@ The system starts as a monorepo with a modular backend. Feature boundaries do no
 
 Routes are registered by `app/api/router.py`. Shared settings are loaded from environment variables or an optional `backend/.env`; the root configuration template supplies Compose service configuration. `app/db/config.py` defines the shared metadata, lazy engine builder, and `SessionLocal` factory. The optional database URL remains in shared settings. Startup builds a pool without opening a connection; only database operations acquire connections.
 
-Dependencies should flow from API handlers to module services and then to explicit persistence or external-service interfaces. Shared infrastructure must not import API routes. Cross-module access should use defined service interfaces rather than another module's persistence internals. Keep transaction ownership explicit and avoid circular imports.
-
-Future workers and AI workflows should use the same module service boundaries as synchronous entry points. Keep provider-specific SDK types inside adapters. Add adapter directories when implementing integrations.
+Dependencies flow from route handlers to explicit persistence and external-service interfaces. Shared infrastructure does not import API routes. Transaction ownership remains explicit and circular imports are avoided.
 
 ## Implemented local investigation flow
 
@@ -48,13 +44,11 @@ Future workers and AI workflows should use the same module service boundaries as
 4. An optional explicit AI action sends minimized investigation evidence to OpenAI. It records advisory text or a safe status such as `rate_limited`; it performs no remediation.
 5. A report snapshots the saved incident, alerts, timeline, and investigations immutably. The frontend exposes triage, evidence links, reports, and investigations.
 
-Celery/Redis, LangGraph, and Qdrant semantic retrieval are not substitutes for this completed local path; they are separate future architecture work and are not present in the local stack.
-
 ## Data and operational boundaries
 
-PostgreSQL is the source of truth for structured incident data. Qdrant will hold derived retrieval indexes, not authoritative incident records. Redis supports background execution and must not be the durable incident store. Curated source material belongs in `knowledge-base/`; generated indexes and runtime telemetry do not belong in Git.
+PostgreSQL is the source of truth for structured incident data. Curated source material belongs in `knowledge-base/`; generated runtime telemetry does not belong in Git.
 
-The frontend communicates with the backend rather than directly with databases, queues, or LLM providers. Secrets remain server-side and outside version control. Before LLM integration, define evidence minimization, sensitive-data redaction, access controls, and retention policies. Treat retrieved documents and logs as untrusted input, not instructions authorizing production actions.
+The frontend communicates with the backend rather than directly with databases or the LLM provider. Secrets remain server-side and outside version control. The OpenAI adapter minimizes and redacts string evidence before sending it to the provider. Retrieved documents and logs are treated as untrusted input, not instructions authorizing remediation.
 
 `monitoring/` contains Prometheus scraping and Grafana provisioning configuration. `infrastructure/docker-compose.yml` owns the implemented local container stack.
 
@@ -97,13 +91,13 @@ A shared bridge network connects the frontend, backend, PostgreSQL, and independ
 
 Health-gated startup orders PostgreSQL, backend, then frontend. PostgreSQL checks TCP readiness; backend checks both existing health endpoints; frontend checks Nginx serves its static entry point. None of these checks runs migrations or verifies migration state. Alembic executes as an explicit, one-off backend container command before bringing up the full application. Existing models and revisions remain unchanged.
 
-Compose consumes the root ignored `.env`, while host backend development uses `backend/.env`. Credentials are runtime environment values, never Docker build arguments or frontend assets. Database URL credentials must match PostgreSQL initialization values. This is local development orchestration; TLS, backups, secret management, and production deployment policy remain separate work.
+Compose consumes the root ignored `.env`, while host backend development uses `backend/.env`. Credentials are runtime environment values, never Docker build arguments or frontend assets. Database URL credentials must match PostgreSQL initialization values.
 
 ## Sample monitored application
 
-`monitored-app/` is a separate FastAPI process and image. It serves synthetic orders and opt-in, local-only error, delay, and database-outage simulations. It has no database driver, imports from the platform backend, or dependency on PostgreSQL. The fourth Compose service publishes a loopback-only port (default 8001), has its own liveness check, and does not participate in the platform startup dependency chain.
+`monitored-app/` is a separate FastAPI process and image. It serves synthetic orders and opt-in, local-only error, delay, and database-outage simulations. It has no database driver, imports from the platform backend, or dependency on PostgreSQL. The Compose service publishes a loopback-only port (default 8001), has its own liveness check, and exports JSON logs, metrics, and OpenTelemetry traces.
 
-Request middleware assigns or validates correlation IDs and emits JSON application logs to stdout. Error handlers preserve HTTP status semantics while keeping unexpected diagnostics out of client responses. Simulated slow requests use bounded asynchronous delays; database failures are synthetic exceptions. Prometheus scrapes its metrics. No incident generation, centralized log pipeline, tracing, or AI functionality is implemented.
+Request middleware assigns or validates correlation IDs and emits JSON application logs to stdout. Error handlers preserve HTTP status semantics while keeping unexpected diagnostics out of client responses. Simulated slow requests use bounded asynchronous delays; database failures are synthetic exceptions. Prometheus scrapes its metrics, and OpenTelemetry exports traces to the local collector. The sample service does not create incidents or invoke AI analysis.
 
 ## Metrics monitoring
 
@@ -111,4 +105,4 @@ Both independently built FastAPI services install a small local ASGI instrumenta
 
 Prometheus scrapes the two Docker service names every ten seconds and stores data in a named volume. It does not depend on healthy application containers, allowing it to report outages. Grafana waits for Prometheus and uses provisioned, read-only datasource/dashboard files; its database has a separate persistent volume. Both monitoring UIs publish loopback-only ports. Existing database migrations and platform startup dependencies are unchanged.
 
-The service overview contains request rate, HTTP errors, histogram-derived p50/p95, and scrape availability. Process availability is distinct from database readiness; Prometheus `up` is the authoritative scrape failure signal. Application gauges cannot report zero once the process has stopped. In-memory application metrics currently assume one worker per container. No alert routing or automatic incident generation is implemented.
+The service overview contains request rate, HTTP errors, histogram-derived p50/p95, and scrape availability. Process availability is distinct from database readiness; Prometheus `up` is the authoritative scrape failure signal. Application gauges cannot report zero once the process has stopped. In-memory application metrics currently assume one worker per container. Alertmanager routes firing and resolved monitoring events to the backend's normalized alert webhook.

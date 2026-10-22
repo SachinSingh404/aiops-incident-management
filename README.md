@@ -1,10 +1,10 @@
-# AIOps – Agentic AI-Based Production Incident Management System
+# AIOps Incident Management System
 
 A modular platform designed to detect application failures, analyze logs and metrics, identify potential root causes, retrieve troubleshooting knowledge, and generate AI-assisted incident reports.
 
 ## Current status
 
-**Local implementation through Phase 5.** The backend persists incidents, alerts, lifecycle events, report snapshots, and local investigation snapshots in PostgreSQL. The Angular workspace supports incident triage, Alertmanager intake and deduplication, evidence links to Grafana/Loki/Tempo, deterministic Markdown/JSON reports, and curated local runbook retrieval. Prometheus, Grafana, Loki, Tempo, OpenTelemetry, and Alloy provide local observability. OpenAI advisory analysis is server-only, opt-in through `OPENAI_API_KEY`, and never performs remediation.
+The backend persists incidents, alerts, lifecycle events, report snapshots, and investigation snapshots in PostgreSQL. The Angular workspace supports incident triage, Alertmanager intake and deduplication, evidence links to Grafana, Loki, Tempo, deterministic Markdown/JSON reports, and curated local runbook retrieval. Prometheus, Grafana, Loki, Tempo, OpenTelemetry, and Alloy provide local observability. OpenAI advisory analysis is server-only, opt-in through `OPENAI_API_KEY`, and never performs remediation.
 
 ## Objectives
 
@@ -16,21 +16,19 @@ A modular platform designed to detect application failures, analyze logs and met
 
 ## Technology stack
 
-FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy 2.0, Psycopg 3, Alembic, Pytest, and HTTPX are installed for the backend foundation. Angular 22.3.0, TypeScript, Router, HttpClient, Reactive Forms, and SCSS provide the frontend foundation. Docker Compose builds Angular/Nginx and FastAPI images and runs them with PostgreSQL. Other integrations remain planned.
+FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy 2.0, Psycopg 3, Alembic, Pytest, and HTTPX implement the backend. Angular 22.3.0, TypeScript, Router, HttpClient, Reactive Forms, and SCSS implement the operator workspace. Docker Compose runs the frontend, backend, PostgreSQL, monitored application, and observability services locally.
 
-| Area | Technology | Delivery stage |
-| --- | --- | --- |
-| Backend | Python, FastAPI | Application foundation |
-| Frontend | Angular, TypeScript | Application foundation |
-| Persistence | PostgreSQL, SQLAlchemy, Alembic | Application foundation |
-| Backend testing | Pytest | Application foundation |
-| Containers | Docker, Docker Compose | Application foundation |
-| Background jobs | Celery, Redis | Not yet implemented |
-| Agent orchestration | LangGraph | Not yet implemented |
-| LLM providers | OpenAI | Implemented; requires local key/quota |
-| RAG | Local curated runbook retrieval | Implemented; Qdrant not yet implemented |
-| Metrics monitoring | Prometheus, Grafana | Implemented |
-| Distributed tracing | OpenTelemetry / Tempo | Implemented for the local Compose stack |
+| Area | Technology |
+| --- | --- |
+| Backend | Python, FastAPI |
+| Frontend | Angular, TypeScript |
+| Persistence | PostgreSQL, SQLAlchemy, Alembic |
+| Testing | Pytest, Angular Vitest |
+| Containers | Docker, Docker Compose |
+| Advisory analysis | OpenAI; requires a locally configured key and available quota |
+| Runbook retrieval | Curated local Markdown runbooks |
+| Metrics monitoring | Prometheus, Grafana, Alertmanager |
+| Logs and tracing | Loki, Alloy, OpenTelemetry, Tempo |
 
 ## Repository structure
 
@@ -60,7 +58,7 @@ Empty directories contain `.gitkeep` files so Git can preserve them.
 
 The Angular frontend communicates with FastAPI through typed API services. Backend feature modules own alert, incident, investigation, and report workflows and persist structured data in PostgreSQL. Local investigations retrieve curated Markdown runbooks deterministically; optional OpenAI analysis is advisory only and is invoked only by an explicit user action.
 
-See [system architecture](docs/architecture.md) for responsibilities and planned data flow, and [local development](docs/development.md) for setup and verification.
+See [system architecture](docs/architecture.md) for component responsibilities and [local development](docs/development.md) for setup and verification.
 
 ## Run with Docker Compose
 
@@ -85,15 +83,4 @@ See [sample application setup and examples](docs/development.md#sample-monitored
 
 Both APIs expose `/metrics`. With suggested Compose ports, Prometheus is at `http://localhost:9090` and Grafana at `http://localhost:3000`. Set your Grafana administrator credentials in the ignored root `.env`. The **AIOps / AIOps Service Overview** dashboard and default Prometheus datasource are provisioned automatically; no manual dashboard setup is required.
 
-See [metrics monitoring setup](docs/development.md#prometheus-and-grafana) for metric definitions, failure exercises, queries, and troubleshooting. Monitoring covers request rates, errors, latency, and scrape availability; it does not create incidents or alerts.
-
-## Development roadmap
-
-1. **Project foundation (complete):** directories, documentation, ignore rules, and configuration template.
-2. **Application foundation (in progress):** initialize FastAPI and Angular, define database models and migrations, add tests and local Docker Compose services.
-3. **Incident workflows:** implement alert intake, incident lifecycle, and basic reports.
-4. **Observability and background processing:** integrate the monitored application, Prometheus, OpenTelemetry, Celery, and Redis.
-5. **AI investigation and retrieval (complete for local deterministic retrieval):** local evidence/runbook retrieval, persisted investigation snapshots, report evidence snapshots, and an opt-in OpenAI advisory adapter are implemented. Qdrant semantic retrieval, asynchronous orchestration, LangGraph, and retrieval evaluation remain future, separately scoped work.
-6. **Local hardening (complete baseline):** regression coverage, configuration diagnostics, documentation, and end-to-end verification are included. Production deployment remains outside current scope.
-
-Later stages are planned work, not available functionality. Automated production remediation is outside the current scope.
+See [metrics monitoring setup](docs/development.md#prometheus-and-grafana) for metric definitions, failure exercises, queries, and troubleshooting. Alertmanager delivers normalized firing and resolved alerts to the backend; the backend persists and deduplicates them as incident evidence.

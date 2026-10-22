@@ -32,7 +32,7 @@ if [ ! -e .env ]; then cp .env.example .env; fi
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `APP_NAME` | `AIOps Incident Management System` | API title and health response application name |
-| `APP_ENV` | `development` | Environment label reserved for later environment-specific behavior |
+| `APP_ENV` | `development` | Environment label included in service configuration and telemetry |
 | `DATABASE_URL` | Unset | PostgreSQL connection URL; required for migrations and database health |
 | `BACKEND_CORS_ORIGINS` | `[]` | JSON array of explicitly allowed browser origins |
 | `OPENAI_API_KEY` | Unset | Optional server-only key enabling explicit advisory analysis requests |
@@ -68,9 +68,9 @@ Expected HTTP status: `200`. Default response:
 
 Swagger UI is available at `http://127.0.0.1:8000/docs`, and the schema at `http://127.0.0.1:8000/openapi.json`. Health confirms process liveness only; it does not check PostgreSQL or other dependencies. Unknown routes return JSON 404 responses, unsupported methods return 405, and unexpected errors return a generic JSON 500 response with server-side logging.
 
-## Initial incident API
+## Incident API
 
-The initial API provides manual incident persistence only. It does not create incidents from metrics, logs, traces, or simulated failures.
+The API supports manual incident creation and normalized monitoring alerts delivered through the alert endpoints. Incidents retain lifecycle events, acknowledgement, resolution, reopening, closure, evidence links, investigations, and reports.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -512,15 +512,13 @@ To test outage visibility locally, run `dc stop monitored-app`, wait for a scrap
 | Monitoring ports conflict | Change `PROMETHEUS_PORT` or `GRAFANA_PORT`, then recreate the services. |
 | Metrics missing on the Nginx frontend port | `/metrics` is exposed on each API directly; the frontend proxy remains scoped to `/api`. |
 
-Prometheus, Alertmanager, Grafana, Loki, Tempo, and Alloy ports bind to loopback. Metrics endpoints are unauthenticated on their existing API ports and intended for this local stack. Public deployments require access controls. Alertmanager delivers normalized alerts to the local backend; logs and traces are collected for local exploration. This stack does not automate production remediation.
+Prometheus, Alertmanager, Grafana, Loki, Tempo, and Alloy ports bind to loopback. Metrics endpoints are unauthenticated on their existing API ports and intended for this local stack. Alertmanager delivers normalized alerts to the local backend; logs and traces are collected for local exploration. The OpenAI advisory action does not perform remediation.
 
 Implementation references: [Prometheus histograms](https://prometheus.github.io/client_python/instrumenting/histogram/) and [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
 
-## Repository checks and next task
+## Repository checks
 
 After initializing a standalone Git repository, use `git status --short` and `git diff --check` to review changes. Dependency environments, caches, and local `.env` files are ignored; `.env.example` files remain trackable.
-
-Future work may add Celery/Redis, LangGraph, Qdrant semantic retrieval, and formal retrieval evaluation. These are intentionally not part of the current local stack. See the [roadmap](../README.md#development-roadmap) for scope.
 
 Configuration and error handling follow the official [Pydantic Settings documentation](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) and [FastAPI error handling documentation](https://fastapi.tiangolo.com/tutorial/handling-errors/).
 
