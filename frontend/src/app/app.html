@@ -1,0 +1,34 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard" aria-label="AIOps home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AIOps<small>Incident management</small></span>
+    </a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Dashboard</a
+      >
+      <a routerLink="/incidents" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Incidents</a
+      >
+      <a routerLink="/alerts" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Alerts</a
+      >
+      <a routerLink="/reports" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Reports</a
+      >
+    </nav>
+    <div class="sidebar-note">
+      <strong>Local AIOps workspace</strong>
+      <p>Manual triage, deterministic reports, and local runbook investigation are available. AI advisory analysis requires local OpenAI configuration.</p>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <span>AIOps Incident Management</span><span class="phase">Local incident workspace</span>
+    </header>
+    <main id="main-content" tabindex="-1"><router-outlet /></main>
+  </div>
+</div>

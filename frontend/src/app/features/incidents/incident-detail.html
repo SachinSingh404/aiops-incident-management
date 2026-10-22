@@ -1,0 +1,181 @@
+<a class="back-link" routerLink="/incidents">← All incidents</a>
+
+@if (error()) {
+  <p class="notice" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Loading incident…</p>
+} @else if (incident(); as current) {
+  <div class="page-heading detail-heading">
+    <p class="eyebrow">INCIDENT #{{ current.id }}</p>
+    <div class="title-row">
+      <h1>{{ current.title }}</h1>
+      <span class="severity" [class]="'severity severity-' + current.severity">{{ current.severity }}</span>
+    </div>
+    <p>{{ current.source }} · Created {{ current.created_at | date: 'medium' }}</p>
+  </div>
+
+  <div class="detail-grid">
+    <section class="panel" aria-labelledby="details-title">
+      <div class="panel-heading"><h2 id="details-title">Incident details</h2><button type="button" class="secondary" (click)="generateReport()" [disabled]="generatingReport()">{{ generatingReport() ? 'Generating…' : 'Generate report' }}</button></div>
+      <dl>
+        <div><dt>Status</dt><dd>{{ current.status }}</dd></div>
+        <div><dt>Severity</dt><dd>{{ current.severity }}</dd></div>
+        <div><dt>Source</dt><dd>{{ current.source }}</dd></div>
+        <div><dt>Owner</dt><dd>{{ current.assignee || 'Unassigned' }}</dd></div>
+        <div><dt>Acknowledged</dt><dd>{{ current.acknowledged_at ? (current.acknowledged_at | date: 'medium') : 'Not yet acknowledged' }}</dd></div>
+        <div><dt>Last updated</dt><dd>{{ current.updated_at | date: 'medium' }}</dd></div>
+      </dl>
+      @if (current.resolved_at) {
+        <h3>Resolution</h3>
+        <p class="description">Resolved by {{ current.resolved_by }} on {{ current.resolved_at | date: 'medium' }}</p>
+        <p class="description">{{ current.resolution_note }}</p>
+      }
+      <h3>Description</h3>
+      <p class="description">{{ current.description || 'No description was provided.' }}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="triage-title">
+      <h2 id="triage-title">Manual triage</h2>
+      <p class="muted">Changes are recorded in the investigation timeline.</p>
+      @if (current.status === 'open' || current.status === 'investigating') {
+        <div class="triage-controls">
+          <label>
+            Status
+            <select [value]="current.status" (change)="updateStatus($any($event.target).value)">
+              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+            </select>
+          </label>
+          <label>
+            Severity
+            <select [value]="current.severity" (change)="updateSeverity($any($event.target).value)">
+              @for (severity of severities; track severity) { <option [value]="severity">{{ severity }}</option> }
+            </select>
+          </label>
+        </div>
+        <form class="acknowledgement" [formGroup]="acknowledgementForm" (ngSubmit)="acknowledge()">
+          <label>
+            Owner
+            <input type="text" formControlName="assignee" maxlength="100" placeholder="Name or local team" />
+          </label>
+          <button type="submit" [disabled]="acknowledging()">
+            {{ acknowledging() ? 'Acknowledging…' : current.acknowledged_at ? 'Reassign owner' : 'Acknowledge incident' }}
+          </button>
+        </form>
+        <form class="resolution-workflow" [formGroup]="resolutionForm" (ngSubmit)="resolve()">
+          <h3>Resolve incident</h3>
+          <label>
+            Resolution owner
+            <input type="text" formControlName="resolvedBy" maxlength="100" placeholder="Name or local team" />
+          </label>
+          <label>
+            Resolution note
+            <textarea formControlName="resolutionNote" rows="4" maxlength="10000" placeholder="What was fixed, verified, or decided?"></textarea>
+          </label>
+          <button type="submit" [disabled]="resolving()">{{ resolving() ? 'Resolving…' : 'Resolve incident' }}</button>
+        </form>
+      } @else {
+        <p class="muted">This incident is {{ current.status }}. Reopen it only when additional work is needed.</p>
+        <form class="resolution-workflow" [formGroup]="reopenForm" (ngSubmit)="reopen()">
+          <h3>Reopen incident</h3>
+          <label>
+            Reopening reason
+            <textarea formControlName="reason" rows="4" maxlength="10000" placeholder="Why does this incident require further work?"></textarea>
+          </label>
+          <button type="submit" [disabled]="reopening()">{{ reopening() ? 'Reopening…' : 'Reopen incident' }}</button>
+        </form>
+      }
+    </section>
+  </div>
+
+  <div class="detail-grid lower-grid">
+    <section class="panel" aria-labelledby="note-title">
+      <h2 id="note-title">Add investigation note</h2>
+      <form [formGroup]="noteForm" (ngSubmit)="addNote()">
+        <label>
+          Note
+          <textarea formControlName="message" rows="5" maxlength="10000"></textarea>
+          @if (noteForm.controls.message.touched && noteForm.controls.message.invalid) {
+            <small class="field-error">A note is required.</small>
+          }
+        </label>
+        <div class="evidence-fields">
+          <label>Request ID <span class="optional">Optional</span><input type="text" formControlName="requestId" maxlength="128" /></label>
+          <label>Trace ID <span class="optional">Optional</span><input type="text" formControlName="traceId" maxlength="32" /></label>
+        </div>
+        <p class="hint">Use a 32-character hexadecimal trace ID. It remains visible in the timeline for investigation correlation.</p>
+        <button type="submit" [disabled]="submittingNote()">{{ submittingNote() ? 'Adding…' : 'Add note' }}</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="timeline-title">
+      <div class="timeline-heading"><h2 id="timeline-title">Investigation timeline</h2></div>
+      @if (events().length) {
+        <ol class="timeline">
+          @for (event of events(); track event.id) {
+            <li>
+              <strong>{{ eventLabel(event) }}</strong>
+              @if (event.message) { <p>{{ event.message }}</p> }
+              @if (event.request_id || event.trace_id) {
+                <p class="evidence">@if (event.request_id) { Request ID: <code>{{ event.request_id }}</code> } @if (event.trace_id) { Trace ID: <code>{{ event.trace_id }}</code> }</p>
+              }
+              <time>{{ event.created_at | date: 'medium' }}</time>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty-state">No timeline events exist yet. Add a note to record investigation evidence.</p>
+      }
+    </section>
+  </div>
+  <section class="panel observability" aria-labelledby="observability-title">
+    @if (evidence(); as context) {
+      <div class="timeline-heading">
+        <div>
+          <h2 id="observability-title">Investigation evidence</h2>
+          <p class="muted">Evidence window: {{ context.window_start | date: 'medium' }} – {{ context.window_end | date: 'medium' }}</p>
+        </div>
+        <a [href]="context.links.service_dashboard_url" target="_blank" rel="noopener">Service dashboard ↗</a>
+      </div>
+      <div class="evidence-links">
+        @if (context.links.loki_url) { <a [href]="context.links.loki_url" target="_blank" rel="noopener">View {{ context.service_name }} logs in Loki ↗</a> }
+        @if (context.links.metrics_url) { <a [href]="context.links.metrics_url" target="_blank" rel="noopener">View matching metric evidence ↗</a> }
+        @for (trace of context.links.traces; track trace.trace_id) {
+          <a [href]="trace.tempo_url" target="_blank" rel="noopener">Open trace <code>{{ trace.trace_id }}</code> in Tempo ↗</a>
+        }
+      </div>
+      @if (context.request_ids.length || context.trace_ids.length) {
+        <p class="evidence-identifiers">
+          @if (context.request_ids.length) { Request IDs: <code>{{ context.request_ids.join(', ') }}</code> }
+          @if (context.request_ids.length && context.trace_ids.length) { · }
+          @if (context.trace_ids.length) { Trace IDs: <code>{{ context.trace_ids.join(', ') }}</code> }
+        </p>
+      }
+    } @else {
+      <h2 id="observability-title">Investigation evidence</h2>
+      <p class="muted">Evidence context is currently unavailable. Refresh the page to try again.</p>
+    }
+  </section>
+  <section class="panel investigations" aria-labelledby="investigations-title">
+    <div class="panel-heading"><div><h2 id="investigations-title">Local investigation</h2><p class="muted">Matches stored evidence against curated local runbooks. AI advisory analysis is optional and never performs remediation.</p></div><button type="button" class="secondary" (click)="runInvestigation()" [disabled]="investigating()">{{ investigating() ? 'Investigating…' : 'Run investigation' }}</button></div>
+    @if (investigations().length) {
+      @for (investigation of investigations(); track investigation.id) {
+        <article class="investigation"><strong>Investigation #{{ investigation.id }}</strong><span>{{ investigation.created_at | date: 'medium' }}</span><p>{{ investigation.summary }}</p><button type="button" class="secondary" (click)="runAiAnalysis(investigation.id)" [disabled]="aiAnalysisId() !== null">{{ aiAnalysisId() === investigation.id ? 'Analyzing…' : investigation.ai_analysis ? 'Run AI analysis again' : 'Generate AI analysis' }}</button>@if (investigation.ai_analysis) { <div class="ai-analysis"><h3>AI advisory analysis</h3><p>{{ investigation.ai_analysis }}</p></div> }<ul>@for (finding of investigation.findings; track finding.kind) { <li>{{ finding.text }}</li> }</ul>
+        @if (investigation.sources.length) { <h3>Matching runbooks</h3><ul class="sources">@for (source of investigation.sources; track source.path) { <li><strong>{{ source.title }}</strong><span>{{ source.path }} · relevance {{ source.score }}</span><p>{{ source.excerpt }}</p></li> }</ul> }</article>
+      }
+    } @else { <p class="empty-state">No local investigation has been saved for this incident.</p> }
+  </section>
+  <section class="panel linked-alerts" aria-labelledby="alerts-title">
+    <h2 id="alerts-title">Linked alerts</h2>
+    @if (alerts().length) {
+      <ul>
+        @for (alert of alerts(); track alert.id) {
+          <li><a [routerLink]="['/alerts', alert.id]">{{ alert.summary }}</a><span>{{ alert.severity }} · {{ alert.status }} · {{ alert.occurrence_count }} occurrences</span></li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">No monitoring alerts are linked to this incident.</p>
+    }
+  </section>
+}
